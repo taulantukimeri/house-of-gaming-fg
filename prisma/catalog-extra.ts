@@ -12,6 +12,7 @@ type Extra = {
   quantity: number;
   specs: [string, string][];
   options?: Record<string, string[]>;
+  imageUrl?: string;
 };
 
 function group(catId: string, catLabel: string, art: string, code: string, items: Extra[]) {
@@ -25,7 +26,7 @@ function group(catId: string, catLabel: string, art: string, code: string, items
     msrp: null,
     stock: "ok",
     stockLabel: "In Stock",
-    imageUrl: null,
+    imageUrl: p.imageUrl ?? null,
     verified: false,
     badge: null,
     specs: JSON.stringify(specs),
@@ -181,7 +182,8 @@ const mice = group("mice", "Gaming Mice", "mouse", "MO", [
     price: 49,
     quantity: 34,
     specs: [["Weight", "99 g with battery"], ["Sensor", "HERO · 12,000 DPI"], ["Connection", "LIGHTSPEED Wireless"], ["Battery", "Up to 250 hours (1 × AA)"], ["Buttons", "6"]],
-    options: { Color: ["Blue", "White", "Black", "Lilac"] },
+    options: { Color: ["Black", "White", "Blue", "Lilac"] },
+    imageUrl: "/assets/photo/g305.webp",
   },
   {
     id: "hyperx-pulsefire-haste-2-wireless",

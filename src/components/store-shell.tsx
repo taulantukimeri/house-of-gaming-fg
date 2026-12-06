@@ -3,6 +3,7 @@
 import { CartDrawer } from "@/components/cart-drawer";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
+import { ScrollMotion } from "@/components/scroll-motion";
 import { SearchOverlay } from "@/components/search-overlay";
 import { ToastStack } from "@/components/toast-stack";
 import { CartProvider } from "@/context/cart-context";
@@ -24,6 +25,7 @@ export function StoreShell({
           <Nav />
           <main>{children}</main>
           <Footer />
+          <ScrollMotion />
           <CartDrawer />
           <SearchOverlay />
           <ToastStack />

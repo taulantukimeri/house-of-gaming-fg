@@ -25,8 +25,7 @@ export function Nav() {
     <header className="nav">
       <div className="nav-inner">
         <Link href="/" className="nav-logo">
-          <img src="/assets/logo-house.svg" alt="" width={34} height={34} />
-          <span>House of Gaming</span>
+          House of Gaming
         </Link>
         <nav className="nav-links" aria-label="Categories">
           {LINKS.map((l) => (

@@ -3,19 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icon";
-import { ProductArt } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
-import { hasConnection, isWireless, type ArtLook } from "@/lib/art-look";
+import { CATEGORY_PHOTO, hasConnection, isWireless } from "@/lib/product-facts";
 import { discountOf } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
 
-const INTRO: Record<string, { text: string; look?: Partial<ArtLook> }> = {
-  chairs: { text: "Racing shapes, soft fabric and full ergonomic seats, for every height and budget." },
-  mice: { text: "Lightweight, wireless, wired or packed with buttons. Pick the shape first, then the sensor.", look: { body: "#F4F6FA" } },
-  keyboards: { text: "60%, 75%, tenkeyless and full size, with linear, tactile or magnetic switches.", look: { variant: "75", body: "#2B4480" } },
-  headsets: { text: "Wired and wireless, from plug-and-play to studio-grade drivers.", look: { variant: "band", accent: "#F7C948" } },
-  desks: { text: "Sit-stand desks with room for the whole setup." },
-  accessories: { text: "Mousepads, keycaps, stream decks and charging mats." },
+const INTRO: Record<string, string> = {
+  chairs: "Racing shapes, soft fabric and full ergonomic seats, for every height and budget.",
+  mice: "Lightweight, wireless, wired or packed with buttons. Pick the shape first, then the sensor.",
+  keyboards: "60%, 75%, tenkeyless and full size, with linear, tactile or magnetic switches.",
+  headsets: "Wired and wireless, from plug-and-play to studio-grade drivers.",
+  desks: "Sit-stand desks with room for the whole setup.",
+  accessories: "Mousepads, keycaps, stream decks and charging mats.",
 };
 
 const PRICES = [
@@ -88,21 +87,19 @@ export function PLPScreen({
     setPages(1);
   };
   const clear = () => setActive([]);
-  const intro = category && INTRO[category.id];
+  const photo = category ? CATEGORY_PHOTO[category.id] : "/assets/photo/accessories.webp";
 
   return (
-    <div data-room={category?.id}>
-      <header className="plp-head">
+    <>
+      <header className={photo ? "plp-head plp-head--photo" : "plp-head"}>
+        {photo && <img src={photo} alt="" fetchPriority="high" />}
         <div className="container">
-          <div>
-            <nav className="crumbs" aria-label="Breadcrumb">
-              <Link href="/">Home</Link>
-              {category && <Link href="/catalog">All products</Link>}
-            </nav>
-            <h1>{category?.name ?? "All products"}</h1>
-            <p>{category ? intro?.text : "Everything in the house, from chairs to keycaps."}</p>
-          </div>
-          <ProductArt kind={category?.art ?? "controller"} look={intro?.look} />
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            {category && <Link href="/catalog">All products</Link>}
+          </nav>
+          <h1>{category?.name ?? "All products"}</h1>
+          <p>{category ? INTRO[category.id] : "The full range, from chairs to keycaps."}</p>
         </div>
       </header>
 
@@ -175,6 +172,6 @@ export function PLPScreen({
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSearch } from "@/context/search-context";
 import { Icon } from "@/components/icon";
-import { ProductPicture } from "@/components/product-art";
+import { ProductPicture } from "@/components/product-picture";
 import { euro } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
@@ -77,7 +77,7 @@ export function SearchOverlay() {
         {results.length > 0 && (
           <ul className="search-results">
             {results.map((p) => (
-              <li key={p.id} data-room={p.cat}>
+              <li key={p.id}>
                 <button
                   type="button"
                   className="search-result"

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icon";
-import { ProductPicture } from "@/components/product-art";
+import { ProductPicture } from "@/components/product-picture";
 import { ColourDot, ProductCard } from "@/components/product-card";
 import { QtyStepper } from "@/components/ui-primitives";
 import { useCart } from "@/context/cart-context";
@@ -23,7 +23,7 @@ export function PDPScreen({ product: p, related }: { product: Product; related: 
   const catName = CATEGORIES.find((c) => c.id === p.cat)?.name ?? p.catLabel;
 
   return (
-    <div className="container" data-room={p.cat}>
+    <div className="container">
       <nav className="crumbs crumbs--page" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <Link href={`/catalog/${p.cat}`}>{catName}</Link>
@@ -31,8 +31,7 @@ export function PDPScreen({ product: p, related }: { product: Product; related: 
 
       <div className="pdp">
         <div className="pdp-stage">
-          <ProductPicture product={p} options={options} />
-          {!p.imageUrl && <p>Illustration. The real product may look different.</p>}
+          <ProductPicture product={p} />
         </div>
 
         <div className="pdp-info">
@@ -86,11 +85,10 @@ export function PDPScreen({ product: p, related }: { product: Product; related: 
             <li><Icon name="shield" size={20} /> Manufacturer warranty</li>
           </ul>
         </div>
-      </div>
 
       <div className="pdp-detail">
         <section>
-          <h2>About it</h2>
+          <h2>Overview</h2>
           <p>{p.long}</p>
         </section>
         <section>
@@ -99,6 +97,7 @@ export function PDPScreen({ product: p, related }: { product: Product; related: 
             {p.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
         </section>
+      </div>
       </div>
 
       {related.length > 0 && (

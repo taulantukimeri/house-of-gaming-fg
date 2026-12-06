@@ -1,22 +1,22 @@
 import Link from "next/link";
 import { Icon } from "@/components/icon";
-import { ProductArt } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
-import type { ArtLook } from "@/lib/art-look";
 import { discountOf } from "@/lib/format";
-import type { BannerSlide, Category, Product, ProductArt as ArtKind } from "@/lib/types";
+import { CATEGORY_PHOTO } from "@/lib/product-facts";
+import type { BannerSlide, Category, Product } from "@/lib/types";
 
-const ROOMS: { id: string; art: ArtKind; label: string; look: Partial<ArtLook>; line: string }[] = [
-  { id: "chairs", art: "chair", label: "Chairs", look: { variant: "racing" }, line: "Seats that still feel good in hour five." },
-  { id: "mice", art: "mouse", label: "Mice", look: { body: "#F4F6FA" }, line: "Light, quick, and shaped for your grip." },
-  { id: "keyboards", art: "keyboard", label: "Keyboards", look: { variant: "75", body: "#2B4480" }, line: "From compact 60% boards to full size." },
-  { id: "headsets", art: "headset", label: "Headsets", look: { variant: "band", accent: "#F7C948" }, line: "Hear every footstep, wired or wireless." },
+/** "split" puts the photo beside the products, "wide" runs it edge to edge above them. */
+const CHAPTERS: { id: string; title: string; line: string; layout: "split" | "wide"; photo: string }[] = [
+  { id: "chairs", title: "Chairs", line: "Support that holds up through the fifth hour.", layout: "split", photo: "/assets/photo/chairs-full.webp" },
+  { id: "mice", title: "Mice", line: "Light shells and fast sensors, in shapes for every grip.", layout: "wide", photo: CATEGORY_PHOTO.mice },
+  { id: "keyboards", title: "Keyboards", line: "Mechanical, optical and magnetic switches, from 60% to full size.", layout: "wide", photo: CATEGORY_PHOTO.keyboards },
+  { id: "headsets", title: "Headsets", line: "Clear positional sound, wired or wireless.", layout: "wide", photo: CATEGORY_PHOTO.headsets },
 ];
 
 const FACTS = [
-  { icon: "truck", title: "Free EU shipping over 150 €", text: "Smaller orders ship for 12 €." },
-  { icon: "return", title: "30-day returns", text: "Try it at your own desk first." },
-  { icon: "shield", title: "Manufacturer warranty", text: "Authentic products only." },
+  { title: "Free EU shipping over 150 €", text: "Smaller orders ship for 12 €." },
+  { title: "30-day returns", text: "Try it at your own desk first." },
+  { title: "Manufacturer warranty", text: "Authentic products only." },
 ];
 
 /** A few products from different brands, best stocked first. */
@@ -37,96 +37,47 @@ export function HomeScreen({
   bannerSlides: BannerSlide[];
 }) {
   const inCat = (id: string) => products.filter((p) => p.cat === id);
-  const from = (id: string) => {
-    const prices = inCat(id).map((p) => p.price);
-    return prices.length ? `from ${Math.min(...prices)} €` : "";
-  };
+  const from = (id: string) => Math.min(...inCat(id).map((p) => p.price));
   const offers = products
     .filter((p) => discountOf(p) > 0 && p.stock !== "err")
     .sort((a, b) => discountOf(b) - discountOf(a))
     .slice(0, 4);
-  const extras = categories.filter((c) => !ROOMS.some((r) => r.id === c.id) && c.count > 0);
+  const extras = categories.filter((c) => !CHAPTERS.some((r) => r.id === c.id) && c.count > 0);
 
   return (
     <>
       <section className="hero">
+        <img src="/assets/photo/hero.webp" alt="" fetchPriority="high" />
         <div className="container hero-inner">
-          <div className="hero-copy">
-            <h1>Every room is a game room.</h1>
-            <p>Chairs, mice, keyboards and headsets from the brands players trust, delivered across Europe.</p>
-            <Link href="/catalog" className="btn btn--brand btn--lg">Shop all products</Link>
-          </div>
-
-          <div className="house">
-            <svg className="house-roof" viewBox="0 0 600 150" aria-hidden="true">
-              <path d="M446 20h44v70h-44z" fill="#C94F1C" />
-              <path d="M440 12h56v14h-56z" fill="#FF9A6A" />
-              <path d="M300 4 600 138v12H0v-12z" fill="#FF7A3D" />
-              <path d="M300 4 600 138v12H300z" fill="#EE6527" />
-              <rect x="240" y="66" width="120" height="58" rx="29" fill="#141B33" />
-              <path d="M264 78h12v11h11v12h-11v11h-12v-11h-11V89h11z" fill="#FFE08A" />
-              <circle cx="318" cy="103" r="8" fill="#F79179" />
-              <circle cx="336" cy="87" r="8" fill="#8AB8F7" />
-            </svg>
-            <div className="house-rooms">
-              {ROOMS.map((r) => (
-                <Link key={r.id} href={`/catalog/${r.id}`} className="house-room" data-room={r.id}>
-                  <span className="house-lamp" />
-                  <ProductArt kind={r.art} look={r.look} />
-                  <span className="house-label">
-                    <strong>{r.label}</strong>
-                    <span>{from(r.id)}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
+          <h1>Equipment for serious play.</h1>
+          <div className="hero-foot">
+            <p>Chairs, mice, keyboards and headsets from Razer, Logitech G, Secretlab and Herman Miller.</p>
+            <Link href="/catalog" className="btn btn--primary btn--lg">Shop all products</Link>
           </div>
         </div>
       </section>
 
-      {ROOMS.map((r) => {
-        const items = inCat(r.id);
+      {CHAPTERS.map((c) => {
+        const items = inCat(c.id);
         if (items.length === 0) return null;
         return (
-          <section key={r.id} className="container shelf" data-room={r.id}>
-            <Link href={`/catalog/${r.id}`} className="shelf-door">
-              <h2>{categories.find((c) => c.id === r.id)?.name ?? r.label}</h2>
-              <p>{r.line}</p>
-              <span className="shelf-more">
-                See all {items.length} <Icon name="arrow" size={18} />
-              </span>
+          <section key={c.id} className={`chapter chapter--${c.layout}`}>
+            <Link href={`/catalog/${c.id}`} className="chapter-photo">
+              <img src={c.photo} alt="" loading="lazy" />
+              <div className="chapter-copy">
+                <h2>{c.title}</h2>
+                <p>{c.line}</p>
+                <span className="more">
+                  {items.length} models from {from(c.id)} € <Icon name="arrow" size={20} />
+                </span>
+              </div>
             </Link>
-            <div className="shelf-items">
-              {pick(items, 3).map((p) => <ProductCard key={p.id} product={p} />)}
+            <div className="chapter-items">
+              {pick(items, 4).map((p) => <ProductCard key={p.id} product={p} />)}
             </div>
           </section>
         );
       })}
-
-      {/* Managed in /admin/banners */}
-      {bannerSlides.length > 0 && (
-        <section className="container promos" aria-label="Promotions">
-          {bannerSlides.map((s) => {
-            const room = ROOMS.find((r) => s.href.endsWith(`/${r.id}`));
-            return (
-              <Link key={s.id} href={s.href} className="promo" style={{ background: s.bg }}>
-                <div>
-                  {s.tag && <p className="promo-tag">{s.tag}</p>}
-                  {/* Seeded slides store the line break as a literal \n */}
-                  <h2>{s.title.replace(/\\n/g, "\n")}</h2>
-                  {s.sub && <p>{s.sub}</p>}
-                  <span className="promo-cta">{s.cta} <Icon name="arrow" size={18} /></span>
-                </div>
-                {s.imageUrl ? (
-                  <img src={s.imageUrl} alt="" />
-                ) : (
-                  <ProductArt kind={room?.art ?? "controller"} look={{ body: "#F4F6FA", accent: s.accent }} />
-                )}
-              </Link>
-            );
-          })}
-        </section>
-      )}
 
       {offers.length > 0 && (
         <section className="container section" id="offers">
@@ -140,26 +91,36 @@ export function HomeScreen({
         </section>
       )}
 
-      {extras.length > 0 && (
-        <section className="container section">
-          <div className="section-head"><h2>Finish the setup</h2></div>
-          <div className="extras">
-            {extras.map((c) => (
-              <Link key={c.id} href={`/catalog/${c.id}`} className="extra" data-room={c.id}>
-                <span><strong>{c.name}</strong>{c.count} products {from(c.id)}</span>
-                <ProductArt kind={c.art} />
-              </Link>
-            ))}
-          </div>
+      {/* Managed in /admin/banners */}
+      {bannerSlides.length > 0 && (
+        <section className="container section promos" aria-label="Promotions">
+          {bannerSlides.map((s) => (
+            <Link key={s.id} href={s.href} className="promo">
+              {s.imageUrl && <img src={s.imageUrl} alt="" loading="lazy" />}
+              {/* Seeded slides store the line break as a literal \n */}
+              <h2>{s.title.replace(/\\n/g, "\n")}</h2>
+              {s.sub && <p>{s.sub}</p>}
+              <span className="more">{s.cta} <Icon name="arrow" size={20} /></span>
+            </Link>
+          ))}
         </section>
       )}
 
-      <section className="container facts" aria-label="Delivery and returns">
+      {extras.length > 0 && (
+        <section className="container section extras" aria-label="More categories">
+          {extras.map((c) => (
+            <Link key={c.id} href={`/catalog/${c.id}`} className="extra">
+              {CATEGORY_PHOTO[c.id] && <img src={CATEGORY_PHOTO[c.id]} alt="" loading="lazy" />}
+              <h2>{c.name}</h2>
+              <span className="more">{c.count} models from {from(c.id)} € <Icon name="arrow" size={20} /></span>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      <section className="container section facts" aria-label="Delivery and returns">
         {FACTS.map((f) => (
-          <div key={f.title}>
-            <Icon name={f.icon} size={26} />
-            <div><h3>{f.title}</h3><p>{f.text}</p></div>
-          </div>
+          <div key={f.title}><h3>{f.title}</h3><p>{f.text}</p></div>
         ))}
       </section>
     </>

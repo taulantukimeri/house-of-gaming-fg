@@ -1,54 +1,40 @@
 /* House of Gaming: design tokens and shared controls (storefront + admin) */
 
 :root {
-  /* Night sky, ink and paper */
-  --night:          #141B33;
-  --night-2:        #202A4C;
-  --bone:           #161C2E;   /* main text */
-  --bone-dim:       #3D455C;
-  --mute:           #5C657C;
-  --mute-deep:      #7A8399;
-  --ink:            #FFFFFF;   /* page background */
-  --surface-1:      #FFFFFF;
-  --surface-2:      #F3F5FA;
-  --surface-3:      #E6EAF3;
-  --border:         #DFE4EE;
-  --border-strong:  #B9C1D2;
+  color-scheme: dark;
 
-  /* Brand */
-  --voltage:        #FF7A3D;
-  --voltage-deep:   #BF420F;
-  --voltage-soft:   #FFEDE4;
+  --ink:            #0A0A0B;   /* page background */
+  --surface-1:      #141416;
+  --surface-2:      #1C1D20;
+  --surface-3:      #282A2E;
+  --border:         #2A2B2F;
+  --border-strong:  #55575E;
+  --bone:           #F2F2F0;   /* main text */
+  --bone-dim:       #C9CACC;
+  --mute:           #A0A2A8;
+  --mute-deep:      #85878E;
 
-  --ok:             #14734A;
-  --warn:           #9A5B00;
-  --err:            #C22F2F;
+  /* Signal colour: price cuts and the cart count only */
+  --voltage:        #FF5A2B;
 
-  /* Room paint. [data-room] sets --room for everything inside it. */
-  --room:           #FF9A6A;
-  --room-tint:      color-mix(in srgb, var(--room) 30%, white);
+  --ok:             #6FCF97;
+  --warn:           #F0B45A;
+  --err:            #FF7B70;
 
-  --font-display:   'Gabarito Variable', system-ui, sans-serif;
-  --font-body:      'Albert Sans Variable', system-ui, sans-serif;
+  /* One family. Headings and figures use its widest cut (font-stretch: 125%). */
+  --font-body:      'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-display:   var(--font-body);
   --font-mono:      var(--font-body);
 
-  --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 22px;
+  --r-xs: 2px;
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 2px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --gutter: clamp(18px, 4vw, 56px);
-  --nav-h: 72px;
+  --gutter: clamp(18px, 3.4vw, 56px);
+  --nav-h: 68px;
 }
-
-[data-room] { --room-tint: color-mix(in srgb, var(--room) 30%, white); }
-[data-room="chairs"]      { --room: #7CC9A6; }
-[data-room="mice"]        { --room: #8AB8F7; }
-[data-room="keyboards"]   { --room: #F9CC4E; }
-[data-room="headsets"]    { --room: #F79179; }
-[data-room="desks"]       { --room: #BBA6EE; }
-[data-room="accessories"] { --room: #F2A3C1; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -61,15 +47,15 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+h1, h2, h3 { font-family: var(--font-display); font-stretch: 125%; font-weight: 600; text-wrap: balance; }
 img, svg, video { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid #3F7BE8; outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
 
 .container {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1680px;
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -85,7 +71,7 @@ a { color: inherit; }
 .t-h1 { font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.15; }
 .t-body-sm { font-size: 14px; color: var(--mute); }
 .t-caption { font-size: 13px; color: var(--mute); }
-.t-eyebrow { font-size: 13px; font-weight: 600; color: var(--voltage-deep); }
+.t-eyebrow { font-size: 13px; font-weight: 600; color: var(--bone-dim); }
 
 /* Buttons */
 .btn {
@@ -95,21 +81,18 @@ a { color: inherit; }
   gap: 8px;
   min-height: 44px;
   padding: 10px 20px;
-  border: 1.5px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--r-sm);
   font-weight: 650;
   font-size: 15px;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: background 150ms var(--ease), border-color 150ms var(--ease), transform 100ms var(--ease);
+  transition: background 150ms var(--ease), border-color 150ms var(--ease);
 }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { background: var(--surface-3); color: var(--mute); cursor: not-allowed; }
-.btn--primary { background: var(--night); color: #fff; }
-.btn--primary:hover:not(:disabled) { background: #2C3A69; }
-.btn--brand { background: var(--voltage); color: var(--night); }
-.btn--brand:hover { background: #FF945F; }
+.btn:disabled, .btn--primary:disabled { background: var(--surface-3); color: var(--mute); cursor: not-allowed; }
+.btn--primary { background: var(--bone); color: var(--ink); }
+.btn--primary:hover:not(:disabled) { background: #fff; }
 .btn--ghost { background: transparent; border-color: var(--border-strong); color: var(--bone); }
 .btn--ghost:hover { border-color: var(--bone); }
 .btn--secondary { background: var(--surface-2); border-color: var(--border); color: var(--bone); }
@@ -124,13 +107,13 @@ a { color: inherit; }
   min-height: 46px;
   padding: 10px 14px;
   background: var(--surface-1);
-  border: 1.5px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
   color: var(--bone);
   font: inherit;
 }
 .input:hover { border-color: var(--mute); }
-.input:focus { outline: 3px solid #3F7BE8; outline-offset: 1px; }
+.input:focus { outline: 2px solid var(--bone); outline-offset: 1px; }
 .input::placeholder { color: var(--mute-deep); }
 
 /* Stock status */

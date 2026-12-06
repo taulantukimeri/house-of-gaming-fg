@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ProductPicture } from "@/components/product-art";
-import { toHex } from "@/lib/art-look";
+import { ProductPicture } from "@/components/product-picture";
+import { toHex } from "@/lib/product-facts";
 import { discountOf, euro } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
@@ -22,13 +22,13 @@ export function ProductCard({ product: p }: { product: Product }) {
   const colours = p.swatches?.Color ?? [];
 
   return (
-    <Link href={`/product/${p.id}`} className="pcard" data-room={p.cat}>
+    <Link href={`/product/${p.id}`} className="pcard">
       <div className="pcard-tile">
         <ProductPicture product={p} />
-        {p.badge && p.badge.label.toUpperCase() !== "SALE" && (
-          <span className="tag tag--left">{p.badge.label}</span>
-        )}
-        {discount > 0 && <span className="tag tag--sale">-{discount}%</span>}
+        <span className="tags">
+          {p.badge && p.badge.label.toUpperCase() !== "SALE" && <span className="tag">{p.badge.label}</span>}
+          {discount > 0 && <span className="tag tag--sale">-{discount}%</span>}
+        </span>
       </div>
       <h3 className="pcard-name">{p.fullName}</h3>
       <p className="pcard-blurb">{p.blurb}</p>

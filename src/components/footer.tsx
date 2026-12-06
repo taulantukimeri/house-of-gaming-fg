@@ -5,10 +5,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="container footer-inner">
-        <div className="footer-brand">
-          <img src="/assets/logo-house.svg" alt="" width={48} height={48} />
-          <p>House of Gaming</p>
-        </div>
+        <p className="footer-lead">Chairs, mice, keyboards and headsets, shipped across Europe.</p>
         <div>
           <h2>Shop</h2>
           <ul className="footer-cats">
@@ -29,6 +26,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
+      <p className="footer-wordmark" aria-hidden="true">House of Gaming</p>
       <p className="container footer-legal">© {new Date().getFullYear()} House of Gaming</p>
     </footer>
   );

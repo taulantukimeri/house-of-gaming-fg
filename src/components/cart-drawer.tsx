@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Icon } from "@/components/icon";
-import { ProductPicture } from "@/components/product-art";
+import { ProductPicture } from "@/components/product-picture";
 import { QtyStepper } from "@/components/ui-primitives";
 import { useCart } from "@/context/cart-context";
 import { euro, FREE_SHIPPING_OVER, shippingFor } from "@/lib/format";
@@ -47,8 +47,8 @@ export function CartDrawer() {
           <>
             <ul className="lines">
               {items.map((it) => (
-                <li key={it.key} data-room={it.product.cat}>
-                  <div className="thumb"><ProductPicture product={it.product} options={it.options} /></div>
+                <li key={it.key}>
+                  <div className="thumb"><ProductPicture product={it.product} /></div>
                   <div>
                     <Link href={`/product/${it.product.id}`} onClick={closeCart}>{it.product.fullName}</Link>
                     {it.options && <p>{Object.values(it.options).join(", ")}</p>}

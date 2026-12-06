@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ProductPicture } from "@/components/product-art";
+import { ProductPicture } from "@/components/product-picture";
 import { useCart } from "@/context/cart-context";
 import { euro, shippingFor } from "@/lib/format";
 
@@ -96,8 +96,8 @@ export function CheckoutScreen() {
         <h2>Your order</h2>
         <ul className="lines">
           {items.map((it) => (
-            <li key={it.key} data-room={it.product.cat}>
-              <div className="thumb"><ProductPicture product={it.product} options={it.options} /></div>
+            <li key={it.key}>
+              <div className="thumb"><ProductPicture product={it.product} /></div>
               <div>
                 {it.product.fullName}
                 <p>{[`Quantity ${it.qty}`, ...Object.values(it.options ?? {})].join(", ")}</p>
