@@ -2,13 +2,14 @@ import type { Category, Order, Product } from "./types";
 
 export const PRODUCTS: Product[] = [];
 
+/** Shop order: the four main categories first. Counts are read from the database. */
 export const CATEGORIES: Category[] = [
-  { id: "chairs", name: "Chairs", count: 14, art: "chair" },
-  { id: "desks", name: "Desks", count: 8, art: "desk" },
-  { id: "keyboards", name: "Keyboards", count: 32, art: "keyboard" },
-  { id: "mice", name: "Mice", count: 18, art: "mouse" },
-  { id: "headsets", name: "Headsets", count: 22, art: "headset" },
-  { id: "accessories", name: "Accessories", count: 60, art: "controller" },
+  { id: "chairs", name: "Gaming Chairs", count: 0, art: "chair" },
+  { id: "mice", name: "Gaming Mice", count: 0, art: "mouse" },
+  { id: "keyboards", name: "Keyboards", count: 0, art: "keyboard" },
+  { id: "headsets", name: "Headsets", count: 0, art: "headset" },
+  { id: "desks", name: "Desks", count: 0, art: "desk" },
+  { id: "accessories", name: "Accessories", count: 0, art: "controller" },
 ];
 
 export const ORDERS: Order[] = [

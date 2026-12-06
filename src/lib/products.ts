@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import type { Product, ProductArt, ProductBadge, StockStatus } from "@/lib/types";
+import { CATEGORIES } from "@/lib/data";
+import type { Category, Product, ProductArt, ProductBadge, StockStatus } from "@/lib/types";
 import type { Product as DbProduct } from "@prisma/client";
 
 function parseBadge(raw: string | null): ProductBadge | null {
@@ -35,6 +36,7 @@ export function mapProduct(row: DbProduct): Product {
     swatches: row.swatches
       ? (JSON.parse(row.swatches) as Record<string, string[]>)
       : undefined,
+    addedAt: row.createdAt.toISOString(),
   };
 }
 
@@ -61,12 +63,20 @@ export async function getProductIds(): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-export async function getCategories() {
-  return prisma.category.findMany({ orderBy: { name: "asc" } });
-}
+const SHOP_ORDER = CATEGORIES.map((c) => c.id);
 
-export async function getCategoryById(id: string) {
-  return prisma.category.findUnique({ where: { id } });
+/** Categories in shop order, with live product counts. */
+export async function getCategories(): Promise<Category[]> {
+  const rows = await prisma.category.findMany({
+    include: { _count: { select: { products: true } } },
+  });
+  const rank = (id: string) => {
+    const i = SHOP_ORDER.indexOf(id);
+    return i === -1 ? SHOP_ORDER.length : i;
+  };
+  return rows
+    .sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name))
+    .map((c) => ({ id: c.id, name: c.name, art: c.art as ProductArt, count: c._count.products }));
 }
 
 export type ProductInput = {

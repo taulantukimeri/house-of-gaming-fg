@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSearch } from "@/context/search-context";
 import { Icon } from "@/components/icon";
+import { ProductPicture } from "@/components/product-art";
+import { euro } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
 export function SearchOverlay() {
@@ -32,8 +34,7 @@ export function SearchOverlay() {
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
-        const data = await res.json();
-        setResults(data);
+        setResults(res.ok ? await res.json() : []);
       } finally {
         setLoading(false);
       }
@@ -58,31 +59,33 @@ export function SearchOverlay() {
 
   return (
     <div className="search-overlay" onClick={closeSearch}>
-      <div className="search-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="search-panel" role="dialog" aria-modal="true" aria-label="Search" onClick={(e) => e.stopPropagation()}>
         <div className="search-input-wrap">
           <Icon name="search" size={18} />
           <input
             ref={inputRef}
             className="search-input"
-            placeholder="Search products…"
+            placeholder="Search chairs, mice, brands…"
+            aria-label="Search products"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <button type="button" className="search-esc" onClick={closeSearch}>
-            ESC
+            Close
           </button>
         </div>
         {results.length > 0 && (
           <ul className="search-results">
             {results.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} data-room={p.cat}>
                 <button
                   type="button"
                   className="search-result"
                   onClick={() => navigate(p.id)}
                 >
+                  <span className="thumb"><ProductPicture product={p} /></span>
                   <span className="search-result-name">{p.fullName}</span>
-                  <span className="search-result-price">{p.price.toFixed(2)} €</span>
+                  <span className="search-result-price">{euro(p.price)}</span>
                 </button>
               </li>
             ))}

@@ -18,15 +18,15 @@ interface CartContextValue {
   toasts: Toast[];
   openCart: () => void;
   closeCart: () => void;
-  addToCart: (product: Product, qty?: number) => void;
-  updateQty: (id: string, qty: number) => void;
-  removeFromCart: (id: string) => void;
+  addToCart: (product: Product, qty?: number, options?: Record<string, string>) => void;
+  updateQty: (key: string, qty: number) => void;
+  removeFromCart: (key: string) => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
 
 function buildInitialCart(products: Product[]): CartItem[] {
-  return products.map((product) => ({ product, qty: 1 }));
+  return products.map((product) => ({ key: product.id, product, qty: 1 }));
 }
 
 export function CartProvider({
@@ -43,17 +43,18 @@ export function CartProvider({
 
   const cartCount = cart.reduce((s, it) => s + it.qty, 0);
 
-  const addToCart = useCallback((product: Product, qty = 1) => {
+  const addToCart = useCallback((product: Product, qty = 1, options?: Record<string, string>) => {
+    const key = [product.id, ...Object.values(options ?? {})].join("|");
     setCart((c) => {
-      const existing = c.find((it) => it.product.id === product.id);
+      const existing = c.find((it) => it.key === key);
       if (existing) {
         return c.map((it) =>
-          it.product.id === product.id
+          it.key === key
             ? { ...it, qty: it.qty + qty }
             : it
         );
       }
-      return [...c, { product, qty }];
+      return [...c, { key, product, qty, options }];
     });
 
     const id = toastIdRef.current++;
@@ -61,8 +62,8 @@ export function CartProvider({
       ...t,
       {
         id,
-        title: `Added — ${product.fullName}`,
-        sub: `${qty} × ${product.price.toFixed(2)} € · ${product.stockLabel.toLowerCase()}`,
+        title: `${product.fullName} added to cart`,
+        sub: [`${qty} × ${product.price.toFixed(2)} €`, ...Object.values(options ?? {})].join(", "),
       },
     ]);
     setTimeout(() => {
@@ -70,18 +71,18 @@ export function CartProvider({
     }, 4000);
   }, []);
 
-  const updateQty = useCallback((id: string, qty: number) => {
+  const updateQty = useCallback((key: string, qty: number) => {
     if (qty <= 0) {
-      setCart((c) => c.filter((it) => it.product.id !== id));
+      setCart((c) => c.filter((it) => it.key !== key));
       return;
     }
     setCart((c) =>
-      c.map((it) => (it.product.id === id ? { ...it, qty } : it))
+      c.map((it) => (it.key === key ? { ...it, qty } : it))
     );
   }, []);
 
-  const removeFromCart = useCallback((id: string) => {
-    setCart((c) => c.filter((it) => it.product.id !== id));
+  const removeFromCart = useCallback((key: string) => {
+    setCart((c) => c.filter((it) => it.key !== key));
   }, []);
 
   const value = useMemo(

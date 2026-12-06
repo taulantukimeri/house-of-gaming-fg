@@ -1,294 +1,167 @@
-"use client";
-
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Icon } from "@/components/icon";
 import { ProductArt } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
-import { useCart } from "@/context/cart-context";
-import type { BannerSlide, Category, Product } from "@/lib/types";
+import type { ArtLook } from "@/lib/art-look";
+import { discountOf } from "@/lib/format";
+import type { BannerSlide, Category, Product, ProductArt as ArtKind } from "@/lib/types";
 
-const TRUST_BADGES = [
-  { icon: "🔒", title: "Safe Shopping", sub: "Encrypted & secure checkout" },
-  { icon: "🚚", title: "Fast Delivery", sub: "EU-wide, 2–5 working days" },
-  { icon: "📦", title: "100k+ Products", sub: "Authentic & under warranty" },
-  { icon: "💬", title: "Customer Support", sub: "Answer within seconds" },
-  { icon: "🏷️", title: "Best Price Guaranteed", sub: "On every product" },
+const ROOMS: { id: string; art: ArtKind; label: string; look: Partial<ArtLook>; line: string }[] = [
+  { id: "chairs", art: "chair", label: "Chairs", look: { variant: "racing" }, line: "Seats that still feel good in hour five." },
+  { id: "mice", art: "mouse", label: "Mice", look: { body: "#F4F6FA" }, line: "Light, quick, and shaped for your grip." },
+  { id: "keyboards", art: "keyboard", label: "Keyboards", look: { variant: "75", body: "#2B4480" }, line: "From compact 60% boards to full size." },
+  { id: "headsets", art: "headset", label: "Headsets", look: { variant: "band", accent: "#F7C948" }, line: "Hear every footstep, wired or wireless." },
 ];
 
-const BRANDS = [
-  { name: "Logitech G", href: "/catalog/mice" },
-  { name: "ASUS ROG", href: "/catalog/mice" },
-  { name: "Razer", href: "/catalog/mice" },
-  { name: "SteelSeries", href: "/catalog/keyboards" },
-  { name: "Corsair", href: "/catalog/keyboards" },
-  { name: "HyperX", href: "/catalog/headsets" },
-  { name: "Secretlab", href: "/catalog/chairs" },
-  { name: "Keychron", href: "/catalog/keyboards" },
+const FACTS = [
+  { icon: "truck", title: "Free EU shipping over 150 €", text: "Smaller orders ship for 12 €." },
+  { icon: "return", title: "30-day returns", text: "Try it at your own desk first." },
+  { icon: "shield", title: "Manufacturer warranty", text: "Authentic products only." },
 ];
 
-const TOP_CATS = [
-  { id: "mice", label: "Mice", art: "mouse" as const, bg: "#FFF5EE", color: "#F26522" },
-  { id: "keyboards", label: "Keyboards", art: "keyboard" as const, bg: "#1A1A2E", color: "#FFFFFF" },
-  { id: "chairs", label: "Chairs", art: "chair" as const, bg: "#F0FFF4", color: "#057A55" },
-];
+/** A few products from different brands, best stocked first. */
+function pick(products: Product[], n: number): Product[] {
+  const sorted = [...products].sort((a, b) => b.quantity - a.quantity);
+  const brands = new Set<string>();
+  const first = sorted.filter((p) => !brands.has(p.brand) && brands.add(p.brand));
+  return [...first, ...sorted.filter((p) => !first.includes(p))].slice(0, n);
+}
 
 export function HomeScreen({
   categories,
-  featuredProducts,
-  heroProduct,
-  bannerSlides = [],
+  products,
+  bannerSlides,
 }: {
   categories: Category[];
-  featuredProducts: Product[];
-  heroProduct: Product | null;
-  bannerSlides?: BannerSlide[];
+  products: Product[];
+  bannerSlides: BannerSlide[];
 }) {
-  const router = useRouter();
-  const { addToCart } = useCart();
-  const [slide, setSlide] = useState(0);
-
-  // Fallback slide if DB is empty
-  const slides = bannerSlides.length > 0 ? bannerSlides : [{
-    id: 0, position: 0, active: true,
-    tag: "House of Gaming", title: "Your Gaming HQ", sub: "Browse our full catalogue",
-    cta: "Shop now", href: "/catalog/mice", imageUrl: null,
-    bg: "linear-gradient(135deg, #1A1A2E 0%, #16213E 100%)", accent: "#F26522",
-  } as BannerSlide];
-
-  const current = slides[Math.min(slide, slides.length - 1)];
-
-  const saleProducts = featuredProducts.filter((p) => p.msrp);
-  const recommended = featuredProducts.slice(0, 4);
+  const inCat = (id: string) => products.filter((p) => p.cat === id);
+  const from = (id: string) => {
+    const prices = inCat(id).map((p) => p.price);
+    return prices.length ? `from ${Math.min(...prices)} €` : "";
+  };
+  const offers = products
+    .filter((p) => discountOf(p) > 0 && p.stock !== "err")
+    .sort((a, b) => discountOf(b) - discountOf(a))
+    .slice(0, 4);
+  const extras = categories.filter((c) => !ROOMS.some((r) => r.id === c.id) && c.count > 0);
 
   return (
-    <div className="page-enter">
+    <>
+      <section className="hero">
+        <div className="container hero-inner">
+          <div className="hero-copy">
+            <h1>Every room is a game room.</h1>
+            <p>Chairs, mice, keyboards and headsets from the brands players trust, delivered across Europe.</p>
+            <Link href="/catalog" className="btn btn--brand btn--lg">Shop all products</Link>
+          </div>
 
-      {/* ══════════════════════════════════════════════
-          BANNER CAROUSEL
-      ══════════════════════════════════════════════ */}
-      <section className="banner-section">
-        <div className="banner-slide" style={{ background: current.bg }}>
-          <div className="banner-inner">
-            <div className="banner-content">
-              {current.tag && (
-                <div className="banner-tag" style={{ background: current.accent }}>
-                  {current.tag}
+          <div className="house">
+            <svg className="house-roof" viewBox="0 0 600 150" aria-hidden="true">
+              <path d="M446 20h44v70h-44z" fill="#C94F1C" />
+              <path d="M440 12h56v14h-56z" fill="#FF9A6A" />
+              <path d="M300 4 600 138v12H0v-12z" fill="#FF7A3D" />
+              <path d="M300 4 600 138v12H300z" fill="#EE6527" />
+              <rect x="240" y="66" width="120" height="58" rx="29" fill="#141B33" />
+              <path d="M264 78h12v11h11v12h-11v11h-12v-11h-11V89h11z" fill="#FFE08A" />
+              <circle cx="318" cy="103" r="8" fill="#F79179" />
+              <circle cx="336" cy="87" r="8" fill="#8AB8F7" />
+            </svg>
+            <div className="house-rooms">
+              {ROOMS.map((r) => (
+                <Link key={r.id} href={`/catalog/${r.id}`} className="house-room" data-room={r.id}>
+                  <span className="house-lamp" />
+                  <ProductArt kind={r.art} look={r.look} />
+                  <span className="house-label">
+                    <strong>{r.label}</strong>
+                    <span>{from(r.id)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {ROOMS.map((r) => {
+        const items = inCat(r.id);
+        if (items.length === 0) return null;
+        return (
+          <section key={r.id} className="container shelf" data-room={r.id}>
+            <Link href={`/catalog/${r.id}`} className="shelf-door">
+              <h2>{categories.find((c) => c.id === r.id)?.name ?? r.label}</h2>
+              <p>{r.line}</p>
+              <span className="shelf-more">
+                See all {items.length} <Icon name="arrow" size={18} />
+              </span>
+            </Link>
+            <div className="shelf-items">
+              {pick(items, 3).map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          </section>
+        );
+      })}
+
+      {/* Managed in /admin/banners */}
+      {bannerSlides.length > 0 && (
+        <section className="container promos" aria-label="Promotions">
+          {bannerSlides.map((s) => {
+            const room = ROOMS.find((r) => s.href.endsWith(`/${r.id}`));
+            return (
+              <Link key={s.id} href={s.href} className="promo" style={{ background: s.bg }}>
+                <div>
+                  {s.tag && <p className="promo-tag">{s.tag}</p>}
+                  {/* Seeded slides store the line break as a literal \n */}
+                  <h2>{s.title.replace(/\\n/g, "\n")}</h2>
+                  {s.sub && <p>{s.sub}</p>}
+                  <span className="promo-cta">{s.cta} <Icon name="arrow" size={18} /></span>
                 </div>
-              )}
-              <h1 className="banner-title">
-                {current.title.split("\n").map((line, i, arr) => (
-                  <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
-                ))}
-              </h1>
-              {current.sub && <p className="banner-sub">{current.sub}</p>}
-              <Link href={current.href} className="btn btn--primary btn--lg" style={{ display: "inline-flex", textDecoration: "none" }}>
-                {current.cta}
-              </Link>
-            </div>
-            <div className="banner-art-wrap">
-              <div className="banner-art-inner">
-                {current.imageUrl ? (
-                  <img
-                    src={current.imageUrl}
-                    alt={current.tag}
-                    style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center" }}
-                  />
+                {s.imageUrl ? (
+                  <img src={s.imageUrl} alt="" />
                 ) : (
-                  <ProductArt kind="mouse" />
+                  <ProductArt kind={room?.art ?? "controller"} look={{ body: "#F4F6FA", accent: s.accent }} />
                 )}
-              </div>
-            </div>
+              </Link>
+            );
+          })}
+        </section>
+      )}
+
+      {offers.length > 0 && (
+        <section className="container section" id="offers">
+          <div className="section-head">
+            <h2>Biggest price drops</h2>
+            <Link href="/catalog?offers=1">See all offers</Link>
           </div>
-
-          {/* Arrows — only shown when there are multiple slides */}
-          {slides.length > 1 && (
-            <>
-              <button
-                className="banner-arrow banner-arrow--prev"
-                onClick={() => setSlide((slide - 1 + slides.length) % slides.length)}
-                aria-label="Previous"
-              >‹</button>
-              <button
-                className="banner-arrow banner-arrow--next"
-                onClick={() => setSlide((slide + 1) % slides.length)}
-                aria-label="Next"
-              >›</button>
-            </>
-          )}
-        </div>
-
-        {/* Dots */}
-        {slides.length > 1 && (
-          <div className="banner-dots">
-            {slides.map((_, i) => (
-              <button
-                key={i}
-                className={"banner-dot " + (i === slide ? "active" : "")}
-                onClick={() => setSlide(i)}
-                aria-label={`Slide ${i + 1}`}
-              />
-            ))}
+          <div className="grid">
+            {offers.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* ══════════════════════════════════════════════
-          TRUST BADGES
-      ══════════════════════════════════════════════ */}
-      <div className="trust-strip">
-        <div className="trust-strip-inner">
-          {TRUST_BADGES.map((b) => (
-            <div key={b.title} className="trust-item">
-              <span className="trust-icon">{b.icon}</span>
-              <div>
-                <div className="trust-title">{b.title}</div>
-                <div className="trust-sub">{b.sub}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════
-          BRAND LOGOS
-      ══════════════════════════════════════════════ */}
-      <div className="brands-strip">
-        <div className="brands-strip-inner">
-          {BRANDS.map((b) => (
-            <Link key={b.name} href={b.href} className="brand-logo-item">
-              {b.name}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════
-          TOP CATEGORIES (3 large cards)
-      ══════════════════════════════════════════════ */}
-      <section className="container" style={{ paddingTop: 48 }}>
-        <div className="sec-head">
-          <h2 className="sec-title">Most Popular Categories</h2>
-          <Link href="/catalog/mice" className="sec-link">View all categories →</Link>
-        </div>
-        <div className="top-cat-grid">
-          {TOP_CATS.map((c) => (
-            <Link key={c.id} href={`/catalog/${c.id}`} className="top-cat-card" style={{ background: c.bg }} >
-              <div className="top-cat-text" style={{ color: c.color }}>
-                <div className="top-cat-label">{c.label}</div>
-                <span className="top-cat-cta" style={{ background: c.color === "#FFFFFF" ? "#F26522" : c.color }}>
-                  Shop Now
-                </span>
-              </div>
-              <div className="top-cat-art" style={{ color: c.color === "#FFFFFF" ? "rgba(255,255,255,0.9)" : c.color }}>
+      {extras.length > 0 && (
+        <section className="container section">
+          <div className="section-head"><h2>Finish the setup</h2></div>
+          <div className="extras">
+            {extras.map((c) => (
+              <Link key={c.id} href={`/catalog/${c.id}`} className="extra" data-room={c.id}>
+                <span><strong>{c.name}</strong>{c.count} products {from(c.id)}</span>
                 <ProductArt kind={c.art} />
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════
-          RECOMMENDED FOR YOU
-      ══════════════════════════════════════════════ */}
-      <section className="container" style={{ paddingTop: 48 }}>
-        <div className="sec-head">
-          <h2 className="sec-title">Recommended for You</h2>
-          <Link href="/catalog/mice" className="sec-link">See all →</Link>
-        </div>
-        <div className="featured-grid">
-          {recommended.map((p) => (
-            <ProductCard
-              key={p.id}
-              product={p}
-              onNavigate={() => router.push(`/product/${p.id}`)}
-              onAdd={() => addToCart(p)}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════
-          SPECIAL OFFERS (sale items)
-      ══════════════════════════════════════════════ */}
-      {saleProducts.length > 0 && (
-        <section className="container" style={{ paddingTop: 48 }} id="offers">
-          <div className="sec-head">
-            <h2 className="sec-title">
-              <span className="sec-title-badge">Special Offers</span>
-            </h2>
-            <Link href="/catalog/mice" className="sec-link">View all offers →</Link>
-          </div>
-          <div className="featured-grid">
-            {saleProducts.slice(0, 4).map((p) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                onNavigate={() => router.push(`/product/${p.id}`)}
-                onAdd={() => addToCart(p)}
-              />
+              </Link>
             ))}
           </div>
         </section>
       )}
 
-      {/* ══════════════════════════════════════════════
-          BROWSE ALL CATEGORIES (compact grid)
-      ══════════════════════════════════════════════ */}
-      <section className="container" style={{ paddingTop: 48 }}>
-        <div className="sec-head">
-          <h2 className="sec-title">Shop by Category</h2>
-          <Link href="/catalog/mice" className="sec-link">Browse all →</Link>
-        </div>
-        <div className="cat-grid">
-          {categories.map((c) => (
-            <Link key={c.id} href={`/catalog/${c.id}`} className="cat-tile">
-              <div className="cat-tile-art">
-                <ProductArt kind={c.art} />
-              </div>
-              <div className="cat-tile-name">{c.name}</div>
-              <span className="cat-tile-count">{c.count} items</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════
-          BEST SELLERS
-      ══════════════════════════════════════════════ */}
-      <section className="container" style={{ paddingTop: 48 }}>
-        <div className="sec-head">
-          <h2 className="sec-title">Best Sellers</h2>
-          <Link href="/catalog/mice" className="sec-link">See all →</Link>
-        </div>
-        <div className="featured-grid">
-          {featuredProducts.slice(4, 8).map((p) => (
-            <ProductCard
-              key={p.id}
-              product={p}
-              onNavigate={() => router.push(`/product/${p.id}`)}
-              onAdd={() => addToCart(p)}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════
-          NEWSLETTER BANNER
-      ══════════════════════════════════════════════ */}
-      <section className="container" style={{ paddingTop: 48 }}>
-        <div className="newsletter-banner">
-          <div>
-            <div className="newsletter-title">Stay in the loop</div>
-            <div className="newsletter-sub">Get the latest deals, new arrivals and exclusive offers straight to your inbox.</div>
+      <section className="container facts" aria-label="Delivery and returns">
+        {FACTS.map((f) => (
+          <div key={f.title}>
+            <Icon name={f.icon} size={26} />
+            <div><h3>{f.title}</h3><p>{f.text}</p></div>
           </div>
-          <div className="newsletter-form">
-            <input className="newsletter-input" type="email" placeholder="Your email address" />
-            <button type="button" className="btn btn--primary">Subscribe</button>
-          </div>
-        </div>
+        ))}
       </section>
-
-    </div>
+    </>
   );
 }

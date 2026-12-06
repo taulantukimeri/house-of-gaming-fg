@@ -1,202 +1,176 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "@/components/icon";
+import { ProductArt } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
-import { useCart } from "@/context/cart-context";
+import { hasConnection, isWireless, type ArtLook } from "@/lib/art-look";
+import { discountOf } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
 
-const CAT_DESC: Record<string, string> = {
-  mice: "From ultra-lightweight wireless to wired precision — find the gaming mouse that matches your grip style and playstyle.",
-  keyboards: "Mechanical, Hall-effect, wireless. Full-size to 60%. Every switch type in stock.",
-  chairs: "Engineered for long sessions. From entry-level to pro-grade ergonomic seating.",
-  desks: "Sit-stand frames, cable management and full-surface mats for your perfect setup.",
-  headsets: "Hi-Res certified, ANC, wireless. Crystal-clear audio for competitive and immersive play.",
-  accessories: "Mousepads, keycaps, charging mats, stream decks and more.",
+const INTRO: Record<string, { text: string; look?: Partial<ArtLook> }> = {
+  chairs: { text: "Racing shapes, soft fabric and full ergonomic seats, for every height and budget." },
+  mice: { text: "Lightweight, wireless, wired or packed with buttons. Pick the shape first, then the sensor.", look: { body: "#F4F6FA" } },
+  keyboards: { text: "60%, 75%, tenkeyless and full size, with linear, tactile or magnetic switches.", look: { variant: "75", body: "#2B4480" } },
+  headsets: { text: "Wired and wireless, from plug-and-play to studio-grade drivers.", look: { variant: "band", accent: "#F7C948" } },
+  desks: { text: "Sit-stand desks with room for the whole setup." },
+  accessories: { text: "Mousepads, keycaps, stream decks and charging mats." },
 };
 
-const BRANDS: Record<string, string[]> = {
-  mice: ["Logitech G", "Razer", "SteelSeries", "ASUS ROG", "Corsair", "HyperX", "ZOWIE"],
-  keyboards: ["Logitech G", "Razer", "SteelSeries", "Corsair", "HyperX", "Keychron", "ASUS ROG"],
-  chairs: ["Secretlab", "ASUS ROG", "Corsair", "DXRacer", "AndaSeat"],
-  desks: ["Secretlab", "Flexispot", "Uplift", "ASUS ROG"],
-  headsets: ["Logitech G", "Razer", "SteelSeries", "Corsair", "HyperX", "ASUS ROG"],
-  accessories: ["Logitech G", "Razer", "SteelSeries", "Corsair", "HyperX", "Keychron"],
-};
-
-const PRICE_RANGES = [
-  { label: "Under €50", min: 0, max: 50 },
-  { label: "€50 – €100", min: 50, max: 100 },
-  { label: "€100 – €200", min: 100, max: 200 },
-  { label: "€200 – €500", min: 200, max: 500 },
-  { label: "Over €500", min: 500, max: Infinity },
+const PRICES = [
+  { label: "Under 100 €", min: 0, max: 100 },
+  { label: "100 to 200 €", min: 100, max: 200 },
+  { label: "200 to 400 €", min: 200, max: 400 },
+  { label: "400 € and up", min: 400, max: Infinity },
 ];
+
+const SORTS: Record<string, { label: string; by: (a: Product, b: Product) => number }> = {
+  name: { label: "Name, A to Z", by: (a, b) => a.fullName.localeCompare(b.fullName) },
+  low: { label: "Price, low to high", by: (a, b) => a.price - b.price },
+  high: { label: "Price, high to low", by: (a, b) => b.price - a.price },
+  new: { label: "Newest first", by: (a, b) => (b.addedAt ?? "").localeCompare(a.addedAt ?? "") },
+  off: { label: "Biggest discount", by: (a, b) => discountOf(b) - discountOf(a) },
+};
 
 const PAGE_SIZE = 12;
 
-export function PLPScreen({ category, products }: { category: Category; products: Product[] }) {
-  const router = useRouter();
-  const { addToCart } = useCart();
-  const [sort, setSort] = useState("default");
-  const [page, setPage] = useState(1);
-  const [activeBrands, setActiveBrands] = useState<Set<string>>(new Set());
-  const [activePriceRange, setActivePriceRange] = useState<number | null>(null);
-  const [inStockOnly, setInStockOnly] = useState(true);
+type Option = { id: string; label: string; test: (p: Product) => boolean };
 
-  const brands = BRANDS[category.id] ?? [];
+export function PLPScreen({
+  category,
+  categories,
+  products,
+  offersOnly = false,
+}: {
+  category?: Category;
+  categories: Category[];
+  products: Product[];
+  offersOnly?: boolean;
+}) {
+  const [sort, setSort] = useState(offersOnly ? "off" : "name");
+  const [pages, setPages] = useState(1);
+  const [active, setActive] = useState<string[]>(offersOnly ? ["offer"] : []);
+  const [showFilters, setShowFilters] = useState(false);
 
-  const toggleBrand = (b: string) => {
-    setActiveBrands((prev) => {
-      const next = new Set(prev);
-      next.has(b) ? next.delete(b) : next.add(b);
-      return next;
-    });
-    setPage(1);
+  const brands = [...new Set(products.map((p) => p.brand))].sort((a, b) => a.localeCompare(b));
+  const groups: { title: string; options: Option[] }[] = [
+    {
+      title: "Category",
+      options: category ? [] : categories.map((c) => ({ id: `cat:${c.id}`, label: c.name, test: (p) => p.cat === c.id })),
+    },
+    {
+      title: "Connection",
+      options: [
+        { id: "wireless", label: "Wireless", test: isWireless },
+        { id: "wired", label: "Wired only", test: (p) => hasConnection(p) && !isWireless(p) },
+      ],
+    },
+    { title: "Price", options: PRICES.map((r) => ({ id: `price:${r.min}`, label: r.label, test: (p) => p.price >= r.min && p.price < r.max })) },
+    { title: "Offers", options: [{ id: "offer", label: "Reduced price", test: (p) => discountOf(p) > 0 }] },
+    { title: "Availability", options: [{ id: "stock", label: "In stock", test: (p) => p.stock !== "err" }] },
+    { title: "Brand", options: brands.map((b) => ({ id: `brand:${b}`, label: b, test: (p) => p.brand === b })) },
+  ];
+
+  // Any match within a group, and every group must match.
+  const shown = products
+    .filter((p) =>
+      groups.every((g) => {
+        const on = g.options.filter((o) => active.includes(o.id));
+        return on.length === 0 || on.some((o) => o.test(p));
+      })
+    )
+    .sort(SORTS[sort].by);
+  const visible = shown.slice(0, pages * PAGE_SIZE);
+
+  const toggle = (id: string) => {
+    setActive((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
+    setPages(1);
   };
-
-  let filtered = products;
-  if (inStockOnly) filtered = filtered.filter((p) => p.stock !== "err");
-  if (activeBrands.size > 0) filtered = filtered.filter((p) => activeBrands.has(p.brand));
-  if (activePriceRange !== null) {
-    const r = PRICE_RANGES[activePriceRange];
-    filtered = filtered.filter((p) => p.price >= r.min && p.price < r.max);
-  }
-
-  const sorted = [...filtered].sort((a, b) => {
-    if (sort === "price-asc") return a.price - b.price;
-    if (sort === "price-desc") return b.price - a.price;
-    if (sort === "newest") return b.id.localeCompare(a.id);
-    if (sort === "discount") {
-      const da = a.msrp ? (1 - a.price / a.msrp) : 0;
-      const db = b.msrp ? (1 - b.price / b.msrp) : 0;
-      return db - da;
-    }
-    return 0;
-  });
-
-  const visibleProducts = sorted.slice(0, page * PAGE_SIZE);
-  const hasMore = visibleProducts.length < sorted.length;
+  const clear = () => setActive([]);
+  const intro = category && INTRO[category.id];
 
   return (
-    <div className="page-enter container" style={{ paddingTop: 32, paddingBottom: 64 }}>
-
-      {/* Breadcrumb */}
-      <div className="breadcrumb">
-        <Link href="/" className="breadcrumb-link">Home</Link>
-        <span className="breadcrumb-sep">›</span>
-        <span className="breadcrumb-current">{category.name}</span>
-      </div>
-
-      {/* Page heading */}
-      <div className="plp-header">
-        <div>
-          <h1 className="plp-title">{category.name}</h1>
-          <p className="plp-desc">{CAT_DESC[category.id] || ""}</p>
+    <div data-room={category?.id}>
+      <header className="plp-head">
+        <div className="container">
+          <div>
+            <nav className="crumbs" aria-label="Breadcrumb">
+              <Link href="/">Home</Link>
+              {category && <Link href="/catalog">All products</Link>}
+            </nav>
+            <h1>{category?.name ?? "All products"}</h1>
+            <p>{category ? intro?.text : "Everything in the house, from chairs to keycaps."}</p>
+          </div>
+          <ProductArt kind={category?.art ?? "controller"} look={intro?.look} />
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span className="plp-count">{sorted.length} products</span>
-          <select
-            value={sort}
-            onChange={(e) => { setSort(e.target.value); setPage(1); }}
-            className="input"
-            style={{ width: 220 }}
+      </header>
+
+      <div className="container plp">
+        <div className="plp-bar">
+          <p aria-live="polite">{shown.length} {shown.length === 1 ? "product" : "products"}</p>
+          <button
+            type="button"
+            className="btn btn--ghost plp-filter-btn"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((v) => !v)}
           >
-            <option value="default">Sort: Relevance</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="newest">Newest</option>
-            <option value="discount">Highest Discount %</option>
-          </select>
+            <Icon name="filter" size={18} /> Filters{active.length > 0 && ` (${active.length})`}
+          </button>
+          <label className="plp-sort">
+            <span>Sort by</span>
+            <select className="input" value={sort} onChange={(e) => setSort(e.target.value)}>
+              {Object.entries(SORTS).map(([id, s]) => <option key={id} value={id}>{s.label}</option>)}
+            </select>
+          </label>
         </div>
-      </div>
 
-      <div className="plp-layout">
-        {/* Sidebar filters */}
-        <aside className="filter-side">
-          <div className="filter-group" style={{ borderTop: "1px solid var(--border)" }}>
-            <h4>Availability</h4>
-            <label className="filter-checkbox">
-              <input type="checkbox" checked={inStockOnly} onChange={(e) => { setInStockOnly(e.target.checked); setPage(1); }} />
-              <span>In Stock only</span>
-            </label>
-            <label className="filter-checkbox">
-              <input type="checkbox" defaultChecked={false} />
-              <span>Special Offers</span>
-            </label>
-          </div>
-
-          <div className="filter-group">
-            <h4>Brand</h4>
-            {brands.map((b) => (
-              <label key={b} className="filter-checkbox">
-                <input
-                  type="checkbox"
-                  checked={activeBrands.has(b)}
-                  onChange={() => toggleBrand(b)}
-                />
-                <span>{b}</span>
-              </label>
-            ))}
-          </div>
-
-          <div className="filter-group">
-            <h4>Price Range</h4>
-            {PRICE_RANGES.map((r, i) => (
-              <label key={r.label} className="filter-checkbox">
-                <input
-                  type="checkbox"
-                  checked={activePriceRange === i}
-                  onChange={() => { setActivePriceRange(activePriceRange === i ? null : i); setPage(1); }}
-                />
-                <span>{r.label}</span>
-              </label>
-            ))}
-          </div>
-
-          {activeBrands.size > 0 || activePriceRange !== null ? (
-            <button
-              type="button"
-              className="btn btn--ghost"
-              style={{ width: "100%", marginTop: 8, fontSize: 13 }}
-              onClick={() => { setActiveBrands(new Set()); setActivePriceRange(null); setPage(1); }}
-            >
-              Clear filters
-            </button>
-          ) : null}
+        <aside className={`filters${showFilters ? " is-open" : ""}`} aria-label="Filters">
+          {groups.map((g) => {
+            const options = g.options
+              .map((o) => ({ ...o, count: products.filter(o.test).length }))
+              .filter((o) => o.count > 0);
+            // A filter that matches everything is no use.
+            if (!options.some((o) => o.count < products.length)) return null;
+            return (
+              <fieldset key={g.title}>
+                <legend>{g.title}</legend>
+                {options.map((o) => (
+                  <label key={o.id}>
+                    <input type="checkbox" checked={active.includes(o.id)} onChange={() => toggle(o.id)} />
+                    <span>{o.label}</span>
+                    <small>{o.count}</small>
+                  </label>
+                ))}
+              </fieldset>
+            );
+          })}
+          {active.length > 0 && (
+            <button type="button" className="btn btn--ghost btn--block" onClick={clear}>Clear filters</button>
+          )}
         </aside>
 
-        {/* Product grid */}
         <div>
-          <div className="plp-grid">
-            {visibleProducts.map((p) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                onNavigate={() => router.push(`/product/${p.id}`)}
-                onAdd={() => addToCart(p)}
-              />
-            ))}
-          </div>
-
-          {sorted.length === 0 && (
-            <div style={{ padding: "64px 0", textAlign: "center", color: "var(--mute)" }}>
-              No products found in this category.
+          {shown.length > 0 ? (
+            <div className="grid grid--plp">
+              {visible.map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          ) : (
+            <div className="empty">
+              <h2>{products.length ? "Nothing matches those filters" : "Nothing here yet"}</h2>
+              {products.length ? (
+                <button type="button" className="btn btn--primary" onClick={clear}>Clear filters</button>
+              ) : (
+                <Link href="/" className="btn btn--primary">Back to the homepage</Link>
+              )}
             </div>
           )}
-
-          {sorted.length > 0 && (
-            <div className="load-more-wrap">
-              {hasMore ? (
-                <button type="button" className="load-more-btn" onClick={() => setPage((p) => p + 1)}>
-                  Show more products
-                </button>
-              ) : (
-                <span className="load-more-end">End of results</span>
-              )}
-              <span style={{ fontSize: 12, color: "var(--mute)" }}>
-                Showing {visibleProducts.length} of {sorted.length} products
-              </span>
+          {visible.length < shown.length && (
+            <div className="plp-more">
+              <button type="button" className="btn btn--ghost btn--lg" onClick={() => setPages((n) => n + 1)}>
+                Show more products
+              </button>
+              <p>Showing {visible.length} of {shown.length}</p>
             </div>
           )}
         </div>

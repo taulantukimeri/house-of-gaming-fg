@@ -1,253 +1,81 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { Icon } from "@/components/icon";
-import { ProductArt } from "@/components/product-art";
+import { ProductPicture } from "@/components/product-art";
+import { QtyStepper } from "@/components/ui-primitives";
 import { useCart } from "@/context/cart-context";
+import { euro, FREE_SHIPPING_OVER, shippingFor } from "@/lib/format";
 
 export function CartDrawer() {
-  const router = useRouter();
-  const {
-    cart: items,
-    cartOpen,
-    closeCart,
-    updateQty,
-    removeFromCart,
-  } = useCart();
+  const { cart: items, cartOpen, closeCart, updateQty, removeFromCart } = useCart();
+  const ref = useRef<HTMLDialogElement>(null);
 
-  if (!cartOpen) return null;
+  // A native dialog gives us focus trapping and Escape to close.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (cartOpen && !dialog?.open) dialog?.showModal();
+    if (!cartOpen) dialog?.close();
+  }, [cartOpen]);
 
   const subtotal = items.reduce((s, it) => s + it.product.price * it.qty, 0);
-  const shipping = subtotal > 150 ? 0 : 12;
-  const total = subtotal + shipping;
-
-  const goCheckout = () => {
-    closeCart();
-    router.push("/checkout");
-  };
+  const shipping = shippingFor(subtotal);
 
   return (
-    <>
-      <div className="scrim" onClick={closeCart} role="presentation" />
-      <aside className="drawer">
-        <div
-          style={{
-            padding: "20px 24px",
-            borderBottom: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: "var(--bone)" }}>
-              Cart
-            </div>
-            <div style={{ fontSize: 13, color: "var(--mute)", marginTop: 2 }}>
-              {items.length} {items.length === 1 ? "item" : "items"}
-            </div>
-          </div>
-          <button type="button" className="nav-icon" onClick={closeCart}>
+    <dialog
+      ref={ref}
+      className="drawer"
+      aria-label="Cart"
+      onClose={closeCart}
+      onClick={(e) => e.target === ref.current && closeCart()}
+    >
+      <div className="drawer-inner">
+        <header>
+          <h2>Your cart</h2>
+          <button type="button" className="icon-btn" onClick={closeCart} aria-label="Close cart">
             <Icon name="x" size={20} />
           </button>
-        </div>
+        </header>
 
-        <div style={{ flex: 1, overflowY: "auto", padding: "8px 0" }}>
-          {items.length === 0 && (
-            <div style={{ padding: 64, textAlign: "center" }}>
-              <div style={{ color: "var(--mute)", marginBottom: 16 }}>
-                <ProductArt kind="package" size={48} />
-              </div>
-              <div className="t-body-sm">No items yet. Browse the catalog.</div>
-            </div>
-          )}
-          {items.map((it) => (
-            <div
-              key={it.product.id}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "80px 1fr auto",
-                gap: 16,
-                padding: "20px 24px",
-                borderBottom: "1px solid var(--border)",
-                alignItems: "start",
-              }}
-            >
-              <div
-                style={{
-                  aspectRatio: "1",
-                  background: "var(--surface-2)",
-                  borderRadius: 4,
-                  display: "grid",
-                  placeItems: "center",
-                  color: "var(--bone-dim)",
-                }}
-              >
-                <ProductArt kind={it.product.art} size={48} />
-              </div>
-              <div>
-                <div
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    lineHeight: 1.3,
-                  }}
-                >
-                  {it.product.fullName}
-                </div>
-                <div style={{ fontSize: 12, color: "var(--mute)", marginTop: 4 }}>
-                  {it.product.blurb}
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    marginTop: 12,
-                    alignItems: "center",
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="nav-icon"
-                    style={{ width: 28, height: 28 }}
-                    onClick={() => updateQty(it.product.id, it.qty - 1)}
-                  >
-                    <Icon name="minus" size={14} />
-                  </button>
-                  <span
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 13,
-                      minWidth: 20,
-                      textAlign: "center",
-                    }}
-                  >
-                    {it.qty}
-                  </span>
-                  <button
-                    type="button"
-                    className="nav-icon"
-                    style={{ width: 28, height: 28 }}
-                    onClick={() => updateQty(it.product.id, it.qty + 1)}
-                  >
-                    <Icon name="plus" size={14} />
-                  </button>
-                  <span
-                    style={{
-                      marginLeft: 16,
-                      color: "var(--mute)",
-                      fontSize: 11,
-                      fontFamily: "var(--font-mono)",
-                      letterSpacing: "0.1em",
-                      cursor: "pointer",
-                      textTransform: "uppercase",
-                    }}
-                    onClick={() => removeFromCart(it.product.id)}
-                    role="button"
-                    tabIndex={0}
-                  >
-                    Remove
-                  </span>
-                </div>
-              </div>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 14,
-                  color: "var(--bone)",
-                  fontWeight: 500,
-                }}
-              >
-                {(it.product.price * it.qty).toFixed(2)} €
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {items.length > 0 && (
-          <div
-            style={{
-              borderTop: "1px solid var(--border)",
-              padding: "20px 24px",
-              background: "var(--surface-1)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: 8,
-                fontSize: 13,
-                color: "var(--bone-dim)",
-              }}
-            >
-              <span>Subtotal</span>
-              <span style={{ fontFamily: "var(--font-mono)" }}>{subtotal.toFixed(2)} €</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: 8,
-                fontSize: 13,
-                color: "var(--bone-dim)",
-              }}
-            >
-              <span>
-                Shipping{" "}
-                {shipping === 0 && (
-                  <span style={{ color: "var(--voltage)" }}>· free over €150</span>
-                )}
-              </span>
-              <span style={{ fontFamily: "var(--font-mono)" }}>
-                {shipping === 0 ? "—" : `${shipping.toFixed(2)} €`}
-              </span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginTop: 12,
-                paddingTop: 12,
-                borderTop: "1px solid var(--border)",
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--mute)",
-                }}
-              >
-                TOTAL
-              </span>
-              <span
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: 24,
-                  fontWeight: 600,
-                }}
-              >
-                {total.toFixed(2)} €
-              </span>
-            </div>
-            <button
-              type="button"
-              className="btn btn--primary btn--lg btn--block"
-              style={{ marginTop: 20 }}
-              onClick={goCheckout}
-            >
-              Checkout — {total.toFixed(2)} €
-            </button>
-            <div style={{ textAlign: "center", marginTop: 12, fontSize: 12, color: "var(--mute)" }}>
-              🔒 Secure checkout · Free returns
-            </div>
+        {items.length === 0 ? (
+          <div className="empty">
+            <h3>Your cart is empty</h3>
+            <Link href="/catalog" className="btn btn--primary" onClick={closeCart}>Shop all products</Link>
           </div>
+        ) : (
+          <>
+            <ul className="lines">
+              {items.map((it) => (
+                <li key={it.key} data-room={it.product.cat}>
+                  <div className="thumb"><ProductPicture product={it.product} options={it.options} /></div>
+                  <div>
+                    <Link href={`/product/${it.product.id}`} onClick={closeCart}>{it.product.fullName}</Link>
+                    {it.options && <p>{Object.values(it.options).join(", ")}</p>}
+                    <div className="line-foot">
+                      <QtyStepper qty={it.qty} max={it.product.quantity || undefined} onChange={(n) => updateQty(it.key, n)} />
+                      <button type="button" className="link-btn" onClick={() => removeFromCart(it.key)}>Remove</button>
+                    </div>
+                  </div>
+                  <strong>{euro(it.product.price * it.qty)}</strong>
+                </li>
+              ))}
+            </ul>
+            <footer>
+              <dl className="sums">
+                <div><dt>Subtotal</dt><dd>{euro(subtotal)}</dd></div>
+                <div><dt>Shipping</dt><dd>{shipping ? euro(shipping) : "Free"}</dd></div>
+              </dl>
+              <p className="hint">
+                {shipping > 0 && `Orders over ${FREE_SHIPPING_OVER} € ship free. `}VAT is added at checkout.
+              </p>
+              <Link href="/checkout" className="btn btn--primary btn--lg btn--block" onClick={closeCart}>
+                Go to checkout
+              </Link>
+            </footer>
+          </>
         )}
-      </aside>
-    </>
+      </div>
+    </dialog>
   );
 }

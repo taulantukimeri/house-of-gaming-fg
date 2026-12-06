@@ -1,70 +1,50 @@
-"use client";
-
-import { ProductArt } from "@/components/product-art";
-import { Icon } from "@/components/icon";
+import Link from "next/link";
+import { ProductPicture } from "@/components/product-art";
+import { toHex } from "@/lib/art-look";
+import { discountOf, euro } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
-interface ProductCardProps {
-  product: Product;
-  onNavigate: () => void;
-  onAdd?: () => void;
+/** Small two-tone dot for options such as "Black / Red". */
+export function ColourDot({ name }: { name: string }) {
+  const [a, b] = name.split("/");
+  const main = toHex(a);
+  if (!main) return null;
+  return (
+    <i
+      className="dot"
+      style={{ background: `linear-gradient(135deg, ${main} 50%, ${toHex(b) ?? main} 50%)` }}
+    />
+  );
 }
 
-export function ProductCard({ product: p, onNavigate }: ProductCardProps) {
-  const discount = p.msrp ? Math.round((1 - p.price / p.msrp) * 100) : 0;
-  const isNew = p.badge?.label === "New";
-  const isFlash = p.badge?.label === "24h";
+export function ProductCard({ product: p }: { product: Product }) {
+  const discount = discountOf(p);
+  const colours = p.swatches?.Color ?? [];
 
   return (
-    <div
-      className="pcard"
-      onClick={onNavigate}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && onNavigate()}
-    >
-      {/* Image area */}
-      <div className="pcard-img-wrap">
-        {/* Top-left badges */}
-        <div className="pcard-badges-left">
-          {isNew && <span className="pcard-new-badge">New</span>}
-          {isFlash && <span className="pcard-flash-badge">24h</span>}
-        </div>
-
-        {/* Discount badge — top-right */}
-        {discount > 0 && (
-          <span className="pcard-discount-badge">-{discount}%</span>
+    <Link href={`/product/${p.id}`} className="pcard" data-room={p.cat}>
+      <div className="pcard-tile">
+        <ProductPicture product={p} />
+        {p.badge && p.badge.label.toUpperCase() !== "SALE" && (
+          <span className="tag tag--left">{p.badge.label}</span>
         )}
-
-        {/* Wishlist */}
-        <button
-          type="button"
-          className="pcard-wish"
-          title="Add to wishlist"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Icon name="heart" size={15} />
-        </button>
-
-        <div className="pcard-img">
-          {p.imageUrl
-            ? <img src={p.imageUrl} alt={p.fullName} style={{ width: "80%", height: "80%", objectFit: "contain" }} />
-            : <ProductArt kind={p.art} />
-          }
-        </div>
+        {discount > 0 && <span className="tag tag--sale">-{discount}%</span>}
       </div>
-
-      {/* Info */}
-      <div className="pcard-body">
-        <div className="pcard-title">{p.fullName}</div>
-        <div className="pcard-price-row">
-          {p.msrp && <s className="pcard-msrp">{p.msrp.toFixed(2)} €</s>}
-          <span className="pcard-price">{p.price.toFixed(2)} €</span>
-        </div>
-        {p.stock === "warn" && (
-          <div className="pcard-stock-warn">Only {p.quantity} left!</div>
+      <h3 className="pcard-name">{p.fullName}</h3>
+      <p className="pcard-blurb">{p.blurb}</p>
+      {p.stock === "warn" && <p className="pcard-low">Only {p.quantity} left</p>}
+      {p.stock === "err" && <p className="pcard-low">Out of stock</p>}
+      <div className="pcard-foot">
+        <span className="price">
+          {euro(p.price)}
+          {discount > 0 && <s>{euro(p.msrp!)}</s>}
+        </span>
+        {colours.length > 1 && (
+          <span className="dots" role="img" aria-label={`${colours.length} colours`}>
+            {colours.map((c) => <ColourDot key={c} name={c} />)}
+          </span>
         )}
       </div>
-    </div>
+    </Link>
   );
 }

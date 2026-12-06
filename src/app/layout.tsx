@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/albert-sans/index.css";
+import "@fontsource-variable/gabarito/index.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "House of Gaming FG — Storefront",
+  title: "House of Gaming: chairs, mice, keyboards and headsets",
   description:
-    "Curated gear for people who play seriously. Chairs, desks, keyboards, mice, headsets, and accessories.",
-  icons: { icon: "/assets/logo-mark.svg" },
+    "Gaming chairs, mice, keyboards and headsets from the brands players use. Free EU shipping over 150 €.",
+  icons: { icon: "/assets/logo-house.svg" },
 };
 
 export default function RootLayout({

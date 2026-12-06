@@ -1,7 +1,7 @@
 const iconProps = {
   fill: "none" as const,
   stroke: "currentColor",
-  strokeWidth: 1.5,
+  strokeWidth: 1.8,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
 };
@@ -94,6 +94,19 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
       return (
         <svg {...props}>
           <path d="M3 6h18M3 12h18M3 18h18" />
+        </svg>
+      );
+    case "return":
+      return (
+        <svg {...props}>
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+        </svg>
+      );
+    case "filter":
+      return (
+        <svg {...props}>
+          <path d="M4 7h16M7 12h10M10 17h4" />
         </svg>
       );
     default:

@@ -34,6 +34,7 @@ export interface Product {
   art: ProductArt;
   specs: [string, string][];
   swatches?: Record<string, string[]>;
+  addedAt?: string;
 }
 
 export interface Category {
@@ -54,6 +55,9 @@ export interface Order {
 }
 
 export interface CartItem {
+  /** Product id plus chosen options, so two colours are two lines. */
+  key: string;
+  options?: Record<string, string>;
   product: Product;
   qty: number;
 }

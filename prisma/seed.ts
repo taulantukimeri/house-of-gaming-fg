@@ -8,8 +8,8 @@ async function main() {
   for (const c of CATEGORIES) {
     await prisma.category.upsert({
       where: { id: c.id },
-      create: { id: c.id, name: c.name, count: c.count, art: c.art },
-      update: { name: c.name, count: c.count, art: c.art },
+      create: { id: c.id, name: c.name, art: c.art },
+      update: { name: c.name, art: c.art },
     });
   }
   console.log(`Done — ${CATEGORIES.length} categories seeded.`);

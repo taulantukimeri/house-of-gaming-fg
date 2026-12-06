@@ -1,4 +1,6 @@
 import { PrismaClient } from "@prisma/client";
+import { CATEGORIES } from "../src/lib/data";
+import { EXTRA_PRODUCTS } from "./catalog-extra";
 
 const prisma = new PrismaClient();
 
@@ -6,7 +8,7 @@ const b = (type: string, label: string) => JSON.stringify({ type, label });
 const sp = (pairs: [string, string][]) => JSON.stringify(pairs);
 const sw = (obj: Record<string, string[]>) => JSON.stringify(obj);
 
-const products = [
+const baseProducts = [
   // ─────────────────────────────────────────────────────
   //  MICE
   // ─────────────────────────────────────────────────────
@@ -936,52 +938,31 @@ const products = [
   },
 ];
 
+const products = [...baseProducts, ...EXTRA_PRODUCTS];
+
+/**
+ * Adds any catalog product that is missing. Products already in the database
+ * are left exactly as they are, so prices, stock and photos edited in the
+ * admin survive a re-run.
+ */
 async function main() {
-  console.log("Deleting existing products…");
-  const deleted = await prisma.product.deleteMany({});
-  console.log(`  Removed ${deleted.count} product(s).`);
+  for (const c of CATEGORIES) {
+    const { id, name, art } = c;
+    await prisma.category.upsert({ where: { id }, create: { id, name, art }, update: { name } });
+  }
 
-  console.log("Inserting catalog…");
-  let inserted = 0;
+  let added = 0;
   for (const p of products) {
-    await prisma.product.create({
-      data: {
-        id: p.id,
-        sku: p.sku,
-        catId: p.catId,
-        catLabel: p.catLabel,
-        brand: p.brand,
-        name: p.name,
-        fullName: p.fullName,
-        blurb: p.blurb,
-        description: p.description,
-        price: p.price,
-        msrp: p.msrp ?? null,
-        stock: p.stock,
-        stockLabel: p.stockLabel,
-        quantity: p.quantity,
-        imageUrl: p.imageUrl ?? null,
-        verified: p.verified,
-        badge: p.badge ?? null,
-        art: p.art,
-        specs: p.specs,
-        swatches: p.swatches ?? null,
-      },
+    const exists = await prisma.product.findFirst({
+      where: { OR: [{ id: p.id }, { sku: p.sku }] },
+      select: { id: true },
     });
-    inserted++;
-    process.stdout.write(`  ${inserted}/${products.length} — ${p.fullName}\n`);
+    if (exists) continue;
+    await prisma.product.create({ data: p });
+    added++;
+    console.log(`  + ${p.fullName}`);
   }
-
-  // Update category counts
-  const catCounts: Record<string, number> = {};
-  for (const p of products) {
-    catCounts[p.catId] = (catCounts[p.catId] ?? 0) + 1;
-  }
-  for (const [catId, count] of Object.entries(catCounts)) {
-    await prisma.category.update({ where: { id: catId }, data: { count } });
-  }
-  console.log("  Category counts updated.");
-  console.log(`\nDone — ${inserted} products seeded across ${Object.keys(catCounts).length} categories.`);
+  console.log(`Done. ${added} added, ${products.length - added} already there.`);
 }
 
 main()
