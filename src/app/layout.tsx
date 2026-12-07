@@ -15,7 +15,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // data-intro is set on <html> before React loads (see components/intro.tsx)
+    <html lang="en" suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

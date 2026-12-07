@@ -2,6 +2,7 @@
 
 import { CartDrawer } from "@/components/cart-drawer";
 import { Footer } from "@/components/footer";
+import { Intro } from "@/components/intro";
 import { Nav } from "@/components/nav";
 import { ScrollMotion } from "@/components/scroll-motion";
 import { SearchOverlay } from "@/components/search-overlay";
@@ -21,6 +22,7 @@ export function StoreShell({
   return (
     <SearchProvider>
       <CartProvider initialCart={initialCart}>
+        <Intro />
         <div id="app-root">
           <Nav />
           <main>{children}</main>

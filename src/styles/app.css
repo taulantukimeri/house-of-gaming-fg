@@ -76,6 +76,32 @@
 }
 @keyframes light-up { from { filter: brightness(0); transform: scale(1.06); } }
 
+/* ── Intro loader (see components/intro.tsx) ────────────── */
+.intro { display: none; }
+[data-intro="on"] .intro, [data-intro="reveal"] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: block;
+  background: var(--ink);
+  touch-action: none;
+  user-select: none;
+  /* if the script never finishes, the shop still opens */
+  animation: intro-failsafe 1ms 14s forwards;
+}
+[data-intro="reveal"] .intro { background: transparent; pointer-events: none; transition: background 700ms ease-out; }
+.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-dpi { position: absolute; left: var(--gutter); bottom: clamp(20px, 4vh, 48px); margin: 0; font-size: clamp(52px, 9vw, 168px); font-stretch: 125%; font-weight: 650; line-height: 0.85; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; pointer-events: none; }
+.intro-dpi small { font-size: 0.3em; letter-spacing: -0.02em; color: var(--mute); }
+.intro-skip { position: absolute; right: calc(var(--gutter) - 14px); bottom: clamp(14px, 3vh, 40px); min-height: 44px; padding: 0 14px; background: none; border: 0; font-size: 15px; color: var(--mute); cursor: pointer; }
+.intro-skip:hover { color: var(--bone); }
+[data-intro="reveal"] :is(.intro-dpi, .intro-skip) { opacity: 0; transition: opacity 250ms; }
+@keyframes intro-failsafe { to { visibility: hidden; pointer-events: none; } }
+/* the particles hand over to the photo, so it must already be lit and in place */
+[data-intro] .hero > img { animation: none; }
+[data-intro="on"] .hero-inner > * { opacity: 0; transform: translateY(36px); }
+[data-intro="reveal"] .hero-inner > * { transition: opacity 900ms 200ms, transform 1100ms 200ms var(--ease); }
+
 /* ── Home chapters ──────────────────────────────────────── */
 .more { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
 .more svg { flex: none; transition: transform 250ms var(--ease); }
